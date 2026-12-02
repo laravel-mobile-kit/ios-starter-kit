@@ -75,7 +75,7 @@ make api-client-check                                  # CI: fail if the client 
 
 The first run builds the generator pinned in `Tools/`, which takes a few minutes; the app's own build never does.
 
-- **The document in this repository** comes from `laravel-api-kit` with its OpenAPI description corrected — error bodies, dates, the bearer scheme, the `429` — and with tests on the server that hold every response to it. The API answers exactly as the original does, so the app runs against an unmodified `laravel-api-kit` too.
+- **The document in this repository** comes from [our fork of `laravel-api-kit`](https://github.com/laravel-mobile-kit/laravel-api-kit/tree/e2e-type-safety), which has its OpenAPI description corrected — error bodies, dates, the bearer scheme, the `429` — and with tests on the server that hold every response to it. The API answers exactly as the original does, so the app runs against an unmodified `laravel-api-kit` too.
 - **One user is still decoded by hand:** at launch Laravel Mobile Kit restores the session by reading `GET /api/v1/me` into [`UserResponseDTO`](LaravelStarterKit/Data/Network/DTO/Response/UserResponseDTO.swift). `APIContractTests` checks that it agrees with the generated type.
 
 ## Tests
