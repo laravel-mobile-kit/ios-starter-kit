@@ -1,0 +1,20 @@
+//
+//  Stagging.xcconfig
+//  LaravelStarterKit
+//
+//
+
+// Configuration settings file format documentation can be found at:
+// https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project
+
+// App Configuration
+BUNDLE_ID = com.laravelmobilekit.starterkit.staging
+APP_NAME = LaravelStarterKit-Staging
+
+// Base URL of the Laravel API (laravel-api-kit). Read at runtime through
+// Info.plist (`APIBaseURL`) by `AppEnvironment`. `//` starts a comment in an
+// xcconfig, hence the `$()` between the slashes.
+API_BASE_URL = https:/$()/staging.api.example.com
+
+// Compile-time environment flag (see Dev.xcconfig). Enables `#if STAGING`.
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = STAGING

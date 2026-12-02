@@ -1,0 +1,33 @@
+{
+  "originHash" : "2fed13faf8c4ee592f9d95c4a447d8ce4dc4b10648ee4f5519fdac3f87983d1d",
+  "pins" : [
+    {
+      "identity" : "logpipe",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/konotori/LogPipe.git",
+      "state" : {
+        "revision" : "e4de9a294ebe74b6cff19e25e920729cb6edb90d",
+        "version" : "1.0.0"
+      }
+    },
+    {
+      "identity" : "navistack",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/konotori/NaviStack.git",
+      "state" : {
+        "revision" : "056386c03c5fbcea50584092816883b491c74c24",
+        "version" : "1.0.1"
+      }
+    },
+    {
+      "identity" : "swift-sdk",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/laravel-mobile-kit/swift-sdk.git",
+      "state" : {
+        "revision" : "e210da1ba10fcffe25300f009172d479d8669d2f",
+        "version" : "0.3.0"
+      }
+    }
+  ],
+  "version" : 3
+}

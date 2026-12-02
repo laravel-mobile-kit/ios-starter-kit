@@ -1,0 +1,21 @@
+//
+//  Prod.xcconfig
+//  LaravelStarterKit
+//
+//
+
+// Configuration settings file format documentation can be found at:
+// https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project
+
+// App Configuration
+BUNDLE_ID = com.laravelmobilekit.starterkit.prod
+APP_NAME = LaravelStarterKit
+
+// Base URL of the Laravel API (laravel-api-kit). Read at runtime through
+// Info.plist (`APIBaseURL`) by `AppEnvironment`. `//` starts a comment in an
+// xcconfig, hence the `$()` between the slashes.
+API_BASE_URL = https:/$()/api.example.com
+
+// Compile-time environment flag (see Dev.xcconfig). Enables `#if PROD` (and
+// the `#else` branch, since release builds have no DEBUG).
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = PROD
