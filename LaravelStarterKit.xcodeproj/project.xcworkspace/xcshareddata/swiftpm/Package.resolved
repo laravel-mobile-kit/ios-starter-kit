@@ -1,5 +1,5 @@
 {
-  "originHash" : "2fed13faf8c4ee592f9d95c4a447d8ce4dc4b10648ee4f5519fdac3f87983d1d",
+  "originHash" : "c54ef5126b7b5f59bc4baaf9621c6c9153b16d8622aece7465a6c7c2ec76e62d",
   "pins" : [
     {
       "identity" : "logpipe",
@@ -20,12 +20,29 @@
       }
     },
     {
+      "identity" : "swift-http-types",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-http-types",
+      "state" : {
+        "revision" : "bff4b6903cdc99dda49649dd52f46c11cfd3ed50",
+        "version" : "1.8.0"
+      }
+    },
+    {
+      "identity" : "swift-openapi-runtime",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-openapi-runtime",
+      "state" : {
+        "revision" : "b9ebb3f06f1dac717156a04f0919ad444cbcf8f5",
+        "version" : "1.13.4"
+      }
+    },
+    {
       "identity" : "swift-sdk",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/laravel-mobile-kit/swift-sdk.git",
       "state" : {
-        "revision" : "e210da1ba10fcffe25300f009172d479d8669d2f",
-        "version" : "0.3.0"
+        "revision" : "c7115cc16b0ceb9707ab7b5651977450a704ae64"
       }
     }
   ],

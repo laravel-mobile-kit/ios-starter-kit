@@ -1,0 +1,7 @@
+# swift-openapi-generator's configuration. scripts/generate_api_client.sh runs
+# it on openapi.json and writes LaravelStarterKit/Data/Network/Generated.
+generate:
+  - types
+  - client
+namingStrategy: idiomatic
+accessModifier: internal

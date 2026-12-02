@@ -11,11 +11,13 @@ It is three projects put together:
 
 | Part | Role |
 |---|---|
-| **[Laravel Mobile Kit](https://github.com/laravel-mobile-kit/swift-sdk)** | The networking and auth layer: token in the Keychain, session restoration, Laravel validation errors |
+| **[Laravel Mobile Kit](https://github.com/laravel-mobile-kit/swift-sdk)** | The networking and auth layer: token in the Keychain, session restoration, and the transport under the generated API client |
 | **[iOSAppTemplate](https://github.com/konotori/iOSAppTemplate)** | The project this one is built from: Clean Architecture, three environments, lint/format tooling, agent guidance |
-| **[laravel-api-kit](https://github.com/Grazulex/laravel-api-kit)** | The API it talks to, unmodified: Sanctum tokens, `/api/v1` routes |
+| **[laravel-api-kit](https://github.com/Grazulex/laravel-api-kit)** | The API it talks to: Sanctum tokens, `/api/v1` routes |
 
 What the app does: sign in, register, request a password reset, restore the session at launch, show the profile, resend the verification email, sign out. Validation errors from the API appear under the field they belong to.
+
+The app does not describe the API by hand. Requests, responses and every documented error are Swift types [generated from the API's OpenAPI document](#the-typed-api-client), so a change on the server that the app has not caught up with is a compile error.
 
 ## Run it
 
@@ -38,12 +40,43 @@ Then open `LaravelStarterKit.xcodeproj`, choose the **LaravelStarterKit-Dev** sc
 
 | What | File |
 |---|---|
-| The client, the auth stack and the API's routes | [`Data/Network/Services/LaravelAPI.swift`](LaravelStarterKit/Data/Network/Services/LaravelAPI.swift) |
+| The generated client and the auth stack around it | [`Data/Network/Services/LaravelAPI.swift`](LaravelStarterKit/Data/Network/Services/LaravelAPI.swift) |
+| The generated code (do not edit) | [`Data/Network/Generated`](LaravelStarterKit/Data/Network/Generated) |
 | Sign in, register, sign out, session state | [`Data/Repositories/AuthRepositoryImpl.swift`](LaravelStarterKit/Data/Repositories/AuthRepositoryImpl.swift) |
-| Kit errors → the app's own `AppError` | [`Data/Mappers/ErrorMapper.swift`](LaravelStarterKit/Data/Mappers/ErrorMapper.swift) |
+| API failures → the app's own `AppError` | [`Data/Mappers/ErrorMapper.swift`](LaravelStarterKit/Data/Mappers/ErrorMapper.swift) |
 | The flow that follows the session | [`Presentation/Screens/Root/RootScreen.swift`](LaravelStarterKit/Presentation/Screens/Root/RootScreen.swift) |
 
-Only the `Data` layer imports `LaravelMobileKit`. For your own endpoints, add a repository that calls `api.client` — see [docs/SAMPLE_FEATURE.md](docs/SAMPLE_FEATURE.md).
+Only the `Data` layer imports `LaravelMobileKit` or touches the generated types. For your own endpoints, regenerate the client and add a repository that calls `api.endpoints` — see [docs/SAMPLE_FEATURE.md](docs/SAMPLE_FEATURE.md).
+
+## The typed API client
+
+[`OpenAPI/openapi.json`](OpenAPI/openapi.json) is the API's description, exported on the server by [Scramble](https://scramble.dedoc.co). [swift-openapi-generator](https://github.com/apple/swift-openapi-generator) turns it into `Data/Network/Generated`, which is checked in:
+
+```swift
+switch try await api.endpoints.login(body: .json(credentials)) {
+case let .ok(response):                    // 200 — { user, token }
+case .unauthorized:                        // 401 — wrong password
+case let .unprocessableContent(response):  // 422 — messages per field
+case let .tooManyRequests(response):       // 429 — with Retry-After
+case .undocumented:                        // anything the document does not list
+}
+```
+
+When the API changes:
+
+```bash
+# in the Laravel app
+php artisan scramble:export --path=openapi.json
+
+# here
+make api-client SPEC=../laravel-api-kit/openapi.json   # take the new document, rewrite the client
+make api-client-check                                  # CI: fail if the client is behind the document
+```
+
+The first run builds the generator pinned in `Tools/`, which takes a few minutes; the app's own build never does.
+
+- **The document in this repository** comes from `laravel-api-kit` with its OpenAPI description corrected — error bodies, dates, the bearer scheme, the `429` — and with tests on the server that hold every response to it. The API answers exactly as the original does, so the app runs against an unmodified `laravel-api-kit` too.
+- **One user is still decoded by hand:** at launch Laravel Mobile Kit restores the session by reading `GET /api/v1/me` into [`UserResponseDTO`](LaravelStarterKit/Data/Network/DTO/Response/UserResponseDTO.swift). `APIContractTests` checks that it agrees with the generated type.
 
 ## Tests
 
@@ -67,6 +100,7 @@ Then set your development team in Xcode, point `API_BASE_URL` at your API, and r
 
 - [Run it](#run-it)
 - [Where the kit is wired](#where-the-kit-is-wired)
+- [The typed API client](#the-typed-api-client)
 - [Tests](#tests)
 - [Make it your app](#make-it-your-app)
 - [What's Inside](#whats-inside)
@@ -158,10 +192,10 @@ MyApp/
 │   ├── UseCases/
 │   └── RepositoryProtocols/
 ├── Data/                # Implementations of the Domain protocols
-│   ├── Network/         #   DTOs, API services (built on Laravel Mobile Kit)
+│   ├── Network/         #   Generated API client + its setup (built on Laravel Mobile Kit)
 │   ├── Database/
 │   ├── Repositories/
-│   └── Mappers/         #   DTO ↔ Domain model
+│   └── Mappers/         #   Generated type / entity ↔ Domain model
 ├── Presentation/        # SwiftUI UI layer
 │   ├── Screens/         #   Flow-level screens
 │   ├── UIComponents/    #   Reusable, app-agnostic components

@@ -47,7 +47,7 @@ Three Swift packages are resolved via SPM (not vendored locally), so they can be
 
 | Package | Role |
 |---|---|
-| **[Laravel Mobile Kit](https://github.com/laravel-mobile-kit/swift-sdk)** | Networking and authentication against a Laravel API: Codable requests, Keychain token storage, session restoration, validation errors. Imported only by `Data`. |
+| **[Laravel Mobile Kit](https://github.com/laravel-mobile-kit/swift-sdk)** | Networking and authentication against a Laravel API: Keychain token storage, session restoration, and the transport the generated API client (`Data/Network/Generated`, from `OpenAPI/openapi.json`) runs on. Imported only by `Data`. |
 | **[NaviStack](https://github.com/konotori/NaviStack)** | Navigation: centralized, type-safe SwiftUI router with a two-phase interceptor pipeline. |
 | **[LogPipe](https://github.com/konotori/LogPipe)** | Logging: one API for every layer, structured events, per-destination levels, redaction. |
 

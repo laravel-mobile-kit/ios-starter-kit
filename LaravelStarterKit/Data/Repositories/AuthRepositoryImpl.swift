@@ -35,30 +35,70 @@ final class AuthRepositoryImpl: AuthRepository {
 
 	func reloadUser() async throws -> User {
 		try await perform {
-			let dto = try await api.auth.manager.currentUser()
-			api.auth.session.adopt(user: dto)
-			return UserMapper.map(dto)
+			switch try await api.endpoints.me() {
+			case let .ok(response):
+				let dto = try UserResponseDTO(response.body.json.data)
+				api.auth.session.adopt(user: dto)
+				return UserMapper.map(dto)
+
+			// Usually the kit ends the session and throws before this is reached.
+			case .unauthorized:
+				throw AppError.sessionExpired
+
+			case let .tooManyRequests(response):
+				throw ErrorMapper.map(response)
+
+			case .undocumented:
+				throw AppError.unexpected
+			}
 		}
 	}
 
 	// MARK: - Sign in & out
 
 	func login(email: String, password: String) async throws -> User {
-		try await perform(unauthorized: .invalidCredentials) {
-			let result = try await api.auth.login(email: email, password: password)
-			return try user(from: result)
+		try await perform {
+			let credentials = Components.Schemas.LoginRequest(email: email, password: password)
+			switch try await api.endpoints.login(body: .json(credentials)) {
+			case let .ok(response):
+				return try await UserMapper.map(api.signIn(response.body.json.data))
+
+			case .unauthorized:
+				throw AppError.invalidCredentials
+
+			case let .unprocessableContent(response):
+				throw ErrorMapper.map(response)
+
+			case let .tooManyRequests(response):
+				throw ErrorMapper.map(response)
+
+			case .undocumented:
+				throw AppError.unexpected
+			}
 		}
 	}
 
 	func register(name: String, email: String, password: String, passwordConfirmation: String) async throws -> User {
-		try await perform(unauthorized: .invalidCredentials) {
-			let result = try await api.auth.register(fields: [
-				"name": name,
-				"email": email,
-				"password": password,
-				"password_confirmation": passwordConfirmation
-			])
-			return try user(from: result)
+		try await perform {
+			let account = Components.Schemas.RegisterRequest(
+				name: name,
+				email: email,
+				password: password,
+				passwordConfirmation: passwordConfirmation
+			)
+			switch try await api.endpoints.register(body: .json(account)) {
+			case let .created(response):
+				return try await UserMapper.map(api.signIn(response.body.json.data))
+
+			case let .unprocessableContent(response):
+				throw ErrorMapper.map(response)
+
+			case let .tooManyRequests(response):
+				throw ErrorMapper.map(response)
+
+			case .undocumented:
+				throw AppError.unexpected
+			}
 		}
 	}
 
@@ -71,39 +111,67 @@ final class AuthRepositoryImpl: AuthRepository {
 
 	func requestPasswordReset(email: String) async throws {
 		try await perform {
-			try await api.auth.manager.requestPasswordReset(email: email)
+			let account = Components.Schemas.ForgotPasswordRequest(email: email)
+			switch try await api.endpoints.forgotPassword(body: .json(account)) {
+			case .ok:
+				return
+
+			case let .unprocessableContent(response):
+				throw ErrorMapper.map(response)
+
+			case let .tooManyRequests(response):
+				throw ErrorMapper.map(response)
+
+			case let .internalServerError(response):
+				throw try ErrorMapper.map(response.body.json)
+
+			case .undocumented:
+				throw AppError.unexpected
+			}
 		}
 	}
 
 	func resendVerificationEmail(to email: String) async throws {
 		try await perform {
-			// `laravel-api-kit` asks which account to verify; Laravel's own route does not.
-			try await api.auth.manager.resendEmailVerification(fields: ["email": email])
+			let account = Components.Schemas.ResendVerificationRequest(email: email)
+			switch try await api.endpoints.resendVerificationEmail(body: .json(account)) {
+			case .ok:
+				return
+
+			case .unauthorized:
+				throw AppError.sessionExpired
+
+			case let .unprocessableContent(response):
+				throw ErrorMapper.map(response)
+
+			case let .tooManyRequests(response):
+				throw ErrorMapper.map(response)
+
+			// "Email already verified", "User not found".
+			case let .badRequest(response):
+				throw try ErrorMapper.map(response.body.json)
+
+			case let .notFound(response):
+				throw try ErrorMapper.map(response.body.json)
+
+			case .undocumented:
+				throw AppError.unexpected
+			}
 		}
 	}
 
 	// MARK: - Helpers
 
-	private func perform<Value: Sendable>(
-		unauthorized: AppError = .sessionExpired,
-		_ operation: @MainActor () async throws -> Value
-	) async throws -> Value {
+	private func perform<Value: Sendable>(_ operation: @MainActor () async throws -> Value) async throws -> Value {
 		await api.prepare()
 		do {
 			return try await operation()
 		} catch {
-			let mapped = ErrorMapper.map(error, unauthorized: unauthorized)
+			let mapped = ErrorMapper.map(error)
 			if !(mapped is CancellationError) {
 				Log.network.error("Request failed", error: error)
 			}
 			throw mapped
 		}
-	}
-
-	private func user(from result: AuthResult<UserResponseDTO>) throws -> User {
-		guard let dto = result.user else {
-			throw AppError.unexpected
-		}
-		return UserMapper.map(dto)
 	}
 }

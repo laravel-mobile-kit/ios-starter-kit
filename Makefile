@@ -1,13 +1,19 @@
 .DEFAULT_GOAL := help
 MINT := mint run
 
-.PHONY: bootstrap new-app fix verify verify-github lint lint-strict lint-github lint-fix format-run format-check format-dry versions help
+.PHONY: bootstrap new-app api-client api-client-check fix verify verify-github lint lint-strict lint-github lint-fix format-run format-check format-dry versions help
 
 bootstrap: ## Install Mint + tools (Mintfile) + pre-commit hooks
 	@bash scripts/bootstrap.sh
 
 new-app: ## Scaffold a new app from this template (edit NEW_PROJECT_NAME/NEW_BUNDLE_ID in .env first)
 	@bash scripts/new_app.sh
+
+api-client: ## Regenerate the typed API client (SPEC=path/to/openapi.json takes a new document first)
+	@bash scripts/generate_api_client.sh $(if $(SPEC),--from $(SPEC))
+
+api-client-check: ## Fail if the generated API client does not match OpenAPI/openapi.json
+	@bash scripts/generate_api_client.sh --check
 
 fix: format-run lint-fix ## Format + auto-fix lint (run before committing)
 

@@ -8,6 +8,9 @@
 
 /* Begin PBXBuildFile section */
 		1A5385402FD7CD90007216E4 /* LaravelMobileKit in Frameworks */ = {isa = PBXBuildFile; productRef = 1A53853F2FD7CD90007216E4 /* LaravelMobileKit */; };
+		1A5385552FD8A000007216E4 /* LaravelMobileKitOpenAPI in Frameworks */ = {isa = PBXBuildFile; productRef = 1A5385522FD8A000007216E4 /* LaravelMobileKitOpenAPI */; };
+		1A5385562FD8A000007216E4 /* OpenAPIRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = 1A5385532FD8A000007216E4 /* OpenAPIRuntime */; };
+		1A5385572FD8A000007216E4 /* HTTPTypes in Frameworks */ = {isa = PBXBuildFile; productRef = 1A5385542FD8A000007216E4 /* HTTPTypes */; };
 		1A5385432FD7CDD2007216E4 /* NaviStack in Frameworks */ = {isa = PBXBuildFile; productRef = 1A5385422FD7CDD2007216E4 /* NaviStack */; };
 		1A5385462FD7CDE7007216E4 /* LogPipe in Frameworks */ = {isa = PBXBuildFile; productRef = 1A5385452FD7CDE7007216E4 /* LogPipe */; };
 /* End PBXBuildFile section */
@@ -91,6 +94,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				1A5385402FD7CD90007216E4 /* LaravelMobileKit in Frameworks */,
+				1A5385552FD8A000007216E4 /* LaravelMobileKitOpenAPI in Frameworks */,
+				1A5385562FD8A000007216E4 /* OpenAPIRuntime in Frameworks */,
+				1A5385572FD8A000007216E4 /* HTTPTypes in Frameworks */,
 				1A5385462FD7CDE7007216E4 /* LogPipe in Frameworks */,
 				1A5385432FD7CDD2007216E4 /* NaviStack in Frameworks */,
 			);
@@ -162,6 +168,9 @@
 			name = "LaravelStarterKit";
 			packageProductDependencies = (
 				1A53853F2FD7CD90007216E4 /* LaravelMobileKit */,
+				1A5385522FD8A000007216E4 /* LaravelMobileKitOpenAPI */,
+				1A5385532FD8A000007216E4 /* OpenAPIRuntime */,
+				1A5385542FD8A000007216E4 /* HTTPTypes */,
 				1A5385422FD7CDD2007216E4 /* NaviStack */,
 				1A5385452FD7CDE7007216E4 /* LogPipe */,
 			);
@@ -199,6 +208,8 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				1A53853E2FD7CD90007216E4 /* XCRemoteSwiftPackageReference "swift-sdk" */,
+				1A5385502FD8A000007216E4 /* XCRemoteSwiftPackageReference "swift-openapi-runtime" */,
+				1A5385512FD8A000007216E4 /* XCRemoteSwiftPackageReference "swift-http-types" */,
 				1A5385412FD7CDD2007216E4 /* XCRemoteSwiftPackageReference "NaviStack" */,
 				1A5385442FD7CDE7007216E4 /* XCRemoteSwiftPackageReference "LogPipe" */,
 			);
@@ -855,8 +866,24 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/laravel-mobile-kit/swift-sdk.git";
 			requirement = {
-				kind = upToNextMinorVersion;
-				minimumVersion = 0.3.0;
+				kind = revision;
+				revision = c7115cc16b0ceb9707ab7b5651977450a704ae64;
+			};
+		};
+		1A5385502FD8A000007216E4 /* XCRemoteSwiftPackageReference "swift-openapi-runtime" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/apple/swift-openapi-runtime";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.8.0;
+			};
+		};
+		1A5385512FD8A000007216E4 /* XCRemoteSwiftPackageReference "swift-http-types" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/apple/swift-http-types";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.0.0;
 			};
 		};
 		1A5385412FD7CDD2007216E4 /* XCRemoteSwiftPackageReference "NaviStack" */ = {
@@ -882,6 +909,21 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 1A53853E2FD7CD90007216E4 /* XCRemoteSwiftPackageReference "swift-sdk" */;
 			productName = LaravelMobileKit;
+		};
+		1A5385522FD8A000007216E4 /* LaravelMobileKitOpenAPI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1A53853E2FD7CD90007216E4 /* XCRemoteSwiftPackageReference "swift-sdk" */;
+			productName = LaravelMobileKitOpenAPI;
+		};
+		1A5385532FD8A000007216E4 /* OpenAPIRuntime */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1A5385502FD8A000007216E4 /* XCRemoteSwiftPackageReference "swift-openapi-runtime" */;
+			productName = OpenAPIRuntime;
+		};
+		1A5385542FD8A000007216E4 /* HTTPTypes */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1A5385512FD8A000007216E4 /* XCRemoteSwiftPackageReference "swift-http-types" */;
+			productName = HTTPTypes;
 		};
 		1A5385422FD7CDD2007216E4 /* NaviStack */ = {
 			isa = XCSwiftPackageProductDependency;

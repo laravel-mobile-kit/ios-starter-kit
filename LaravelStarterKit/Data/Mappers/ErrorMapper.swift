@@ -1,13 +1,16 @@
 import Foundation
 import LaravelMobileKit
+import OpenAPIRuntime
 
-/// Turns what Laravel Mobile Kit throws into the app's own `AppError`, so the
-/// UI never sees a networking type. Cancellation stays a `CancellationError`.
+/// Turns what the API layer produces into the app's own `AppError`, so the UI
+/// never sees a networking type.
+///
+/// A response the API documents is a value — the overloads at the bottom map
+/// the ones every endpoint shares. Only a request that got no usable response
+/// is thrown, and `map(_:)` handles those. Cancellation stays a
+/// `CancellationError`.
 enum ErrorMapper {
-	/// - Parameter unauthorized: What a `401` means for this request. A sign-in
-	///   route answers `401` to a wrong password; anywhere else it is a token the
-	///   server no longer accepts.
-	static func map(_ error: any Error, unauthorized: AppError = .sessionExpired) -> any Error {
+	static func map(_ error: any Error) -> any Error {
 		switch error {
 		case is CancellationError:
 			error
@@ -15,21 +18,24 @@ enum ErrorMapper {
 		case let error as AppError:
 			error
 
-		case let error as LaravelValidationError:
-			AppError.validation(message: error.message, fields: error.firstErrors)
+		// The generated client wraps what the transport threw — no network, or
+		// the kit ending the session over a `401` — and reports a response
+		// that does not match the document the same way.
+		case let error as ClientError:
+			map(error.underlyingError)
+
+		case let error as LaravelError:
+			map(error)
 
 		case let error as AuthError:
 			error == .sessionExpired ? AppError.sessionExpired : AppError.unexpected
-
-		case let error as LaravelError:
-			map(error, unauthorized: unauthorized)
 
 		default:
 			AppError.unexpected
 		}
 	}
 
-	private static func map(_ error: LaravelError, unauthorized: AppError) -> any Error {
+	private static func map(_ error: LaravelError) -> any Error {
 		switch error {
 		case .cancelled:
 			CancellationError()
@@ -38,26 +44,28 @@ enum ErrorMapper {
 		     .timeout:
 			AppError.offline
 
-		case let .httpError(response):
-			map(response, unauthorized: unauthorized)
-
 		default:
 			AppError.unexpected
 		}
 	}
 
-	private static func map(_ response: HTTPError, unauthorized: AppError) -> AppError {
-		switch response.statusCode {
-		case 401:
-			return unauthorized
+	// MARK: - Documented responses
 
-		case 429:
-			let retryAfter = response.response.value(forHTTPHeaderField: "Retry-After").flatMap { Int($0) }
-			return .rateLimited(retryAfter: retryAfter)
-
-		default:
-			let body = response.data.flatMap { try? JSONDecoder().decode(MessageResponseDTO.self, from: $0) }
-			return .server(message: body?.message)
+	/// A `422`: Laravel's validation messages, the first one per field.
+	static func map(_ response: Components.Responses.ValidationException) -> AppError {
+		switch response.body {
+		case let .json(body):
+			.validation(message: body.message, fields: body.errors.additionalProperties.compactMapValues(\.first))
 		}
+	}
+
+	/// A `429` from the API's throttling.
+	static func map(_ response: Components.Responses.TooManyRequests) -> AppError {
+		.rateLimited(retryAfter: response.headers.retryAfter)
+	}
+
+	/// Any other failure the API explains in its own words.
+	static func map(_ body: Components.Schemas.ErrorResponse) -> AppError {
+		.server(message: body.message)
 	}
 }

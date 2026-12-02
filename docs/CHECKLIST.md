@@ -7,9 +7,9 @@ Follow the dependency order — Domain first, App last. See [SAMPLE_FEATURE.md](
 1. **Domain** — add the model in `Domain/Models/` (if needed).
 2. **Domain** — define the repository protocol in `Domain/RepositoryProtocols/`.
 3. **Domain** — add the use case in `Domain/UseCases/`.
-4. **Data** — add DTOs and the API service (calls on `LaravelAPI.client`) in `Data/Network/`, or a database entity in `Data/Database/`.
-5. **Data** — add the mapper in `Data/Mappers/` (DTO/entity → Domain model).
-6. **Data** — implement the repository in `Data/Repositories/`.
+4. **Data** — take the API's new OpenAPI document and regenerate the client (`make api-client SPEC=…`), or add a database entity in `Data/Database/`.
+5. **Data** — add the mapper in `Data/Mappers/` (generated type/entity → Domain model).
+6. **Data** — implement the repository in `Data/Repositories/` on `LaravelAPI.endpoints`, handling every response case.
 7. **Presentation** — build the screen in `Presentation/Screens/` and any reusable parts in `UIComponents/`.
 8. **Presentation** — add navigation (route enum + NaviStack wiring) in `Presentation/Navigation/`.
 9. **App** — wire the dependency graph in `App/AppContainer.swift`.

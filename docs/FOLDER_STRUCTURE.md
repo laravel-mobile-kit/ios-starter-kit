@@ -35,10 +35,10 @@ The center of the architecture — pure business logic.
 
 Implements the Domain protocols.
 
-- `Data/Network/` — API services and DTOs, built on **Laravel Mobile Kit**.
+- `Data/Network/` — the API layer, built on **Laravel Mobile Kit**. `Generated/` is the typed client written from `OpenAPI/openapi.json` (never edited by hand); `Services/LaravelAPI.swift` sets it up.
 - `Data/Database/` — local persistence implementations.
 - `Data/Repositories/` — repository implementations.
-- `Data/Mappers/` — convert DTOs/entities ↔ Domain models.
+- `Data/Mappers/` — convert generated API types/entities ↔ Domain models.
 
 ## Presentation
 

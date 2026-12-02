@@ -2,7 +2,21 @@
 
 A complete vertical slice — a **Posts** list read from the Laravel API — walking through every layer: Domain → Data → Presentation → App. The auth feature that ships with the kit is built the same way; read it next to this page.
 
-> `laravel-api-kit` has no `/api/v1/posts` route out of the box. Add one on the server (a controller returning `$this->success(PostResource::collection($posts))`) or point the example at a route you have.
+> `laravel-api-kit` has no `/api/v1/posts` route out of the box, so the generated names below (`listPosts`, `PostResource`) are what such a route would produce, not code in this repository.
+
+## 0. API (the route and its description)
+
+Add the route on the server — a controller returning `$this->success(PostResource::collection($posts))` — then export the API's description and regenerate the client:
+
+```bash
+# in the Laravel app
+php artisan scramble:export --path=openapi.json
+
+# in this repository
+make api-client SPEC=../laravel-api-kit/openapi.json
+```
+
+`Data/Network/Generated` now has the operation and its types. Nothing about the response is written by hand from here on.
 
 ## 1. Domain (pure, no frameworks)
 
@@ -37,48 +51,29 @@ struct FetchPostsUseCase {
 
 ## 2. Data (implements the Domain protocols)
 
-### DTOs
-
-`Data/Network/DTO/Response/PostResponseDTO.swift`
-
-```swift
-struct PostResponseDTO: Decodable, Sendable {
-    let id: Int
-    let title: String
-}
-```
-
-`laravel-api-kit` wraps every payload as `{"success": …, "message": …, "data": …}`, so one generic DTO unwraps it for every endpoint:
-
-`Data/Network/DTO/Response/EnvelopeDTO.swift`
-
-```swift
-struct EnvelopeDTO<Payload: Decodable & Sendable>: Decodable, Sendable {
-    let data: Payload
-}
-```
-
 ### Mapper
+
+The generated `Components.Schemas.PostResource` stays in `Data`; the rest of the app gets the Domain model.
 
 `Data/Mappers/PostMapper.swift`
 
 ```swift
 enum PostMapper {
-    static func map(_ dto: PostResponseDTO) -> Post {
-        Post(id: dto.id, title: dto.title)
+    static func map(_ resource: Components.Schemas.PostResource) -> Post {
+        Post(id: resource.id, title: resource.title)
     }
 }
 ```
 
 ### Repository implementation
 
-The request goes through `LaravelAPI.client`, the one [Laravel Mobile Kit](https://github.com/laravel-mobile-kit/swift-sdk) client of the app. It already carries the session token, so there is nothing to add for an authenticated route — and a `401` ends the session for the whole app.
+The request goes through `LaravelAPI.endpoints`, the generated client. It runs on the app's one [Laravel Mobile Kit](https://github.com/laravel-mobile-kit/swift-sdk) client, which already carries the session token, so there is nothing to add for an authenticated route — and a `401` ends the session for the whole app.
+
+Every response the API documents is a case of the result. The compiler will not let one go unhandled, and it will point here when the API adds another.
 
 `Data/Repositories/PostRepositoryImpl.swift`
 
 ```swift
-import LaravelMobileKit
-
 @MainActor
 final class PostRepositoryImpl: PostRepository {
     private let api: LaravelAPI
@@ -90,8 +85,19 @@ final class PostRepositoryImpl: PostRepository {
     func fetchPosts() async throws -> [Post] {
         await api.prepare()
         do {
-            let response: EnvelopeDTO<[PostResponseDTO]> = try await api.client.get("/api/v1/posts")
-            return response.data.map(PostMapper.map)
+            switch try await api.endpoints.listPosts() {
+            case let .ok(response):
+                return try response.body.json.data.map(PostMapper.map)
+
+            case .unauthorized:
+                throw AppError.sessionExpired
+
+            case let .tooManyRequests(response):
+                throw ErrorMapper.map(response)
+
+            case .undocumented:
+                throw AppError.unexpected
+            }
         } catch {
             throw ErrorMapper.map(error)   // the UI only ever sees AppError
         }
@@ -99,7 +105,7 @@ final class PostRepositoryImpl: PostRepository {
 }
 ```
 
-For a paginated route, ask for a page instead — `let page: Page<PostResponseDTO> = try await api.client.page("/api/v1/posts")` — see the kit's [Pagination](https://github.com/laravel-mobile-kit/swift-sdk/blob/main/Documentation/PAGINATION.md) guide.
+`AuthRepositoryImpl` is the working version of this, including requests with a body and `422` validation errors.
 
 ## 3. Presentation (SwiftUI)
 

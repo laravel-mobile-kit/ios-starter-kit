@@ -1,29 +1,34 @@
 import Foundation
 import LaravelMobileKit
+import LaravelMobileKitOpenAPI
 import LogPipe
 
-/// The app's connection to the Laravel API: one client and the auth stack
-/// around it, both from Laravel Mobile Kit.
+/// The app's connection to the Laravel API: the typed client generated from the
+/// API's OpenAPI document, sent through Laravel Mobile Kit's client and the auth
+/// stack around it.
 ///
 /// The kit handles the token (Keychain storage, `Authorization` header, session
 /// restoration, ending the session on a `401`), so no screen deals with it.
 @MainActor
 final class LaravelAPI {
-	/// The routes of `laravel-api-kit` (`routes/api/v1.php`). Pointing the app at
-	/// another Laravel API starts here.
+	/// The two routes the auth stack calls on its own: restoring the session at
+	/// launch and signing out. Everything else goes through `endpoints`.
 	static let routes = AuthConfiguration(
 		loginEndpoint: "/api/v1/login",
 		registerEndpoint: "/api/v1/register",
 		logoutEndpoint: "/api/v1/logout",
-		userEndpoint: "/api/v1/me",
-		passwordResetEndpoint: "/api/v1/forgot-password",
-		emailVerificationEndpoint: "/api/v1/email/resend"
+		userEndpoint: "/api/v1/me"
 	)
 
-	/// Use this for the app's own endpoints: `try await api.client.get("/api/v1/posts")`.
-	let client: LaravelClient
+	/// Every operation in `OpenAPI/openapi.json`, with typed requests and one
+	/// case per documented response: `try await api.endpoints.me()`.
+	///
+	/// The code behind it is in `Data/Network/Generated`, written by
+	/// `scripts/generate_api_client.sh`. It changes when the document does.
+	let endpoints: any APIProtocol
 	let auth: AuthStack<UserResponseDTO>
 
+	private let client: LaravelClient
 	private var preparation: Task<Void, Never>?
 
 	init(baseURL: URL, keychainService: String) {
@@ -35,18 +40,33 @@ final class LaravelAPI {
 			credentialStore: KeychainCredentialStore(service: keychainService),
 			configuration: LaravelAPI.routes
 		)
+		endpoints = Client(
+			// Requests go to `baseURL`; of the document's server URL the
+			// transport keeps the path, `/api`.
+			serverURL: (try? Servers.Server1.url()) ?? baseURL,
+			// Laravel's timestamps carry microseconds, which the generator's
+			// default rejects.
+			configuration: .laravel,
+			transport: LaravelClientTransport(client)
+		)
 	}
 
 	/// Registers the client's middleware, once. Awaited before every request.
 	func prepare() async {
 		if preparation == nil {
 			preparation = Task { [client, auth] in
-				// A 422 is thrown as `LaravelValidationError`, with messages per field.
-				await client.use(.validationErrors)
 				await client.use(LoggingMiddleware(level: .basic) { Log.network.debug($0) })
 				await auth.install()
 			}
 		}
 		await preparation?.value
+	}
+
+	/// Starts a session from the token a sign-in or registration answered with.
+	func signIn(_ issued: Components.Schemas.AuthTokenResource) async throws -> UserResponseDTO {
+		let user = UserResponseDTO(issued.user)
+		try await auth.credentialStore.store(AuthCredential(accessToken: issued.token))
+		auth.session.adopt(user: user)
+		return user
 	}
 }

@@ -96,9 +96,13 @@ worked example of a full feature: [`docs/SAMPLE_FEATURE.md`](docs/SAMPLE_FEATURE
 
 ## Do not
 
-- **All networking goes through Laravel Mobile Kit** (`LaravelAPI.client`, in
-  `Data/Network/Services/`). Do not write a `URLSession` layer or token storage
-  next to it, and import `LaravelMobileKit` only in `Data`.
+- **All networking goes through the generated client** (`LaravelAPI.endpoints`,
+  in `Data/Network/Services/`), which runs on Laravel Mobile Kit. Do not write a
+  `URLSession` layer, token storage or hand-written DTOs for API responses next
+  to it, and import `LaravelMobileKit` only in `Data`.
+- **Never edit `Data/Network/Generated`.** It is written from
+  `OpenAPI/openapi.json` by `make api-client`; a new or changed endpoint starts
+  with a new document from the server, not with Swift.
 - **Do not add a Swift Package / third-party dependency without asking.** This
   template prefers first-party Apple frameworks (URLSession over Alamofire,
   AsyncImage over Kingfisher, …).

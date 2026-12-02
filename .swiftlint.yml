@@ -3,6 +3,9 @@ excluded:
   - .build
   - DerivedData
   - Build
+  # Written by scripts/generate_api_client.sh from the API's OpenAPI document.
+  - "*/Data/Network/Generated"
+  - Tools
 
 # Disable rules
 disabled_rules:
