@@ -866,8 +866,8 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/laravel-mobile-kit/swift-sdk.git";
 			requirement = {
-				kind = revision;
-				revision = c7115cc16b0ceb9707ab7b5651977450a704ae64;
+				kind = upToNextMinorVersion;
+				minimumVersion = 0.4.0;
 			};
 		};
 		1A5385502FD8A000007216E4 /* XCRemoteSwiftPackageReference "swift-openapi-runtime" */ = {

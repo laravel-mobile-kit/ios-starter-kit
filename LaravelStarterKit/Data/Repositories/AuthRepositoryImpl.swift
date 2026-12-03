@@ -37,9 +37,9 @@ final class AuthRepositoryImpl: AuthRepository {
 		try await perform {
 			switch try await api.endpoints.me() {
 			case let .ok(response):
-				let dto = try UserResponseDTO(response.body.json.data)
-				api.auth.session.adopt(user: dto)
-				return UserMapper.map(dto)
+				let resource = try response.body.json.data
+				api.auth.session.adopt(user: resource)
+				return UserMapper.map(resource)
 
 			// Usually the kit ends the session and throws before this is reached.
 			case .unauthorized:

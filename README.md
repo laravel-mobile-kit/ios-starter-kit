@@ -13,7 +13,7 @@ It is three projects put together:
 |---|---|
 | **[Laravel Mobile Kit](https://github.com/laravel-mobile-kit/swift-sdk)** | The networking and auth layer: token in the Keychain, session restoration, and the transport under the generated API client |
 | **[iOSAppTemplate](https://github.com/konotori/iOSAppTemplate)** | The project this one is built from: Clean Architecture, three environments, lint/format tooling, agent guidance |
-| **[laravel-api-kit](https://github.com/Grazulex/laravel-api-kit)** | The API it talks to: Sanctum tokens, `/api/v1` routes |
+| **[laravel-api-kit](https://github.com/laravel-mobile-kit/laravel-api-kit)** | The API it talks to: Sanctum tokens, `/api/v1` routes. Our fork of [Grazulex/laravel-api-kit](https://github.com/Grazulex/laravel-api-kit) that publishes a tested OpenAPI document |
 
 What the app does: sign in, register, request a password reset, restore the session at launch, show the profile, resend the verification email, sign out. Validation errors from the API appear under the field they belong to.
 
@@ -24,7 +24,7 @@ The app does not describe the API by hand. Requests, responses and every documen
 Start the API (PHP 8.4+ and Composer; SQLite by default):
 
 ```bash
-git clone https://github.com/Grazulex/laravel-api-kit.git && cd laravel-api-kit
+git clone https://github.com/laravel-mobile-kit/laravel-api-kit.git && cd laravel-api-kit
 composer install
 cp .env.example .env && php artisan key:generate
 touch database/database.sqlite && php artisan migrate
@@ -75,8 +75,8 @@ make api-client-check                                  # CI: fail if the client 
 
 The first run builds the generator pinned in `Tools/`, which takes a few minutes; the app's own build never does.
 
-- **The document in this repository** comes from [our fork of `laravel-api-kit`](https://github.com/laravel-mobile-kit/laravel-api-kit/tree/e2e-type-safety), which has its OpenAPI description corrected — error bodies, dates, the bearer scheme, the `429` — and with tests on the server that hold every response to it. The API answers exactly as the original does, so the app runs against an unmodified `laravel-api-kit` too.
-- **One user is still decoded by hand:** at launch Laravel Mobile Kit restores the session by reading `GET /api/v1/me` into [`UserResponseDTO`](LaravelStarterKit/Data/Network/DTO/Response/UserResponseDTO.swift). `APIContractTests` checks that it agrees with the generated type.
+- **The document in this repository** comes from [our fork of `laravel-api-kit`](https://github.com/laravel-mobile-kit/laravel-api-kit), which has its OpenAPI description corrected — error bodies, dates, the bearer scheme, the `429` — and with tests on the server that hold every response to it. The API answers exactly as the original does, so the app runs against an unmodified `laravel-api-kit` too.
+- **The session's user is generated too.** Laravel Mobile Kit restores the session with a loader that calls `me()` on the generated client, so the user the app keeps is `Components.Schemas.UserResource`, not a hand-written copy.
 
 ## Tests
 
@@ -236,7 +236,7 @@ Full details — version bumps, the SwiftFormat/SwiftLint split, the image-size 
 
 ## Continuous Integration
 
-The template ships **no live CI** (to stay provider-agnostic) but includes battle-tested GitHub Actions starters at **`.github/workflows/ci.yml.example`** and **`.github/workflows/hygiene.yml.example`**. Rename them to `*.yml` to enable on GitHub.
+**`.github/workflows/ci.yml` is live** in this repository. The weekly **`.github/workflows/hygiene.yml.example`** is still a starter: rename it to `hygiene.yml` to enable it.
 
 > **CD is intentionally not set up.** Code signing, provisioning, and distribution (TestFlight / fastlane / Xcode Cloud) are environment-specific and credential-bound, so the template leaves them to you rather than ship something you'd have to rip out.
 
@@ -254,7 +254,7 @@ CI is organised as **layered gates** — each check runs at the moment that fits
 | Job | What it does |
 |---|---|
 | **lint** | `make verify-github` — SwiftFormat `--lint` + SwiftLint `--strict`. No Xcode, so it returns in seconds and posts inline PR annotations. |
-| **test** | Builds the `-Dev` scheme and runs the unit tests via `xcodebuild`, piped through `xcbeautify`, then uploads the `.xcresult` bundle. |
+| **test** | Checks the generated API client matches `OpenAPI/openapi.json` (`make api-client-check`), builds the `-Dev` scheme and runs the unit tests via `xcodebuild`, piped through `xcbeautify`, then uploads the `.xcresult` bundle. |
 | **duplicate-images** | Soft gate (cheap Ubuntu runner, no Xcode): on a PR fails only on duplicate images it *introduces*; on a push to `main` fails on *any* duplicate (the whole-project backstop). |
 
 **`hygiene.yml` jobs** (weekly, advisory — these never gate):

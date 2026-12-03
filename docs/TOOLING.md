@@ -130,14 +130,14 @@ The compiler then warns whenever a function body or an expression's type-checkin
 
 ## Adding CI
 
-The template ships **no live CI** by design (to stay provider-agnostic), but includes a ready GitHub Actions starter at **`.github/workflows/ci.yml.example`**. Enable it by renaming to `ci.yml`. For *why* CI is structured the way it is — layered gates, gate vs advisory, where a new check belongs — see **[CI.md](CI.md)**.
+The template this kit comes from ships its GitHub Actions workflow as a starter; here it is enabled, as **`.github/workflows/ci.yml`**. For *why* CI is structured the way it is — layered gates, gate vs advisory, where a new check belongs — see **[CI.md](CI.md)**.
 
 The starter runs **three jobs in parallel**, mirroring the local gate (`make verify` + the test run) split for speed:
 
 | Job | Runs | Why separate |
 |---|---|---|
 | **lint** | `make verify-github` (SwiftFormat `--lint` + SwiftLint `--strict` with inline annotations) | No Xcode/simulator needed, so it returns in seconds and surfaces lint issues on the PR without waiting for a build. |
-| **test** | `xcodebuild test` on the `-Dev` scheme, piped through `xcbeautify` | Builds the app and runs the unit tests; uploads the `.xcresult` bundle as an artifact. |
+| **test** | `make api-client-check`, then `xcodebuild test` on the `-Dev` scheme, piped through `xcbeautify` | Fails when the generated API client and `OpenAPI/openapi.json` disagree, builds the app and runs the unit tests; uploads the `.xcresult` bundle as an artifact. |
 | **duplicate-images** | `scripts/find_duplicate_images.py` on the PR's changed images | Soft gate that fails only on duplicate images the PR *introduces*. Runs on a cheap Ubuntu runner (no Xcode). See [Image hygiene](IMAGE_HYGIENE.md). |
 
 The duplicate gate lives in `ci.yml` next to lint/test: on a PR it fails only on duplicates the PR *introduces*, and on a push to `main` it fails on *any* duplicate (the whole-project backstop). A companion **`.github/workflows/hygiene.yml.example`** holds the weekly unused-image scan and a self-test for the tools. Full details — including exactly what each check does and does **not** cover — are in **[docs/IMAGE_HYGIENE.md](IMAGE_HYGIENE.md)**.

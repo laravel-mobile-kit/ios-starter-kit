@@ -1,15 +1,15 @@
-# GitHub Actions CI — EXAMPLE (not active).
+# GitHub Actions CI.
 #
-# The template ships no live CI by design, to stay provider-agnostic. To enable
-# it on GitHub: rename this file to `ci.yml`. If you scaffolded with
-# `make new-app`, update PROJECT/SCHEME below — and the Package.resolved path in
-# the SPM cache key — to your renamed project (the rename script does not touch
-# CI YAML).
+# If you scaffolded with `make new-app`, update PROJECT/SCHEME below — and the
+# Package.resolved path in the SPM cache key — to your renamed project (the
+# rename script does not touch CI YAML).
 #
-# Two jobs run in parallel:
+# Three jobs run in parallel:
 #   • lint — SwiftFormat + SwiftLint via `make verify-github` (no Xcode needed,
 #     so it returns in seconds and emits inline PR annotations).
-#   • test — builds + runs the unit tests, uploads the .xcresult bundle.
+#   • test — checks the generated API client against OpenAPI/openapi.json,
+#     builds + runs the unit tests, uploads the .xcresult bundle.
+#   • duplicate-images — see below.
 # See docs/TOOLING.md → "Adding CI".
 
 name: CI
@@ -78,15 +78,37 @@ jobs:
           restore-keys: |
             spm-${{ runner.os }}-
 
+      # The generator pinned in Tools/ needs the Swift of the Xcode selected
+      # above. Its build is cached next to the package checkouts.
+      - name: Cache the generator
+        uses: actions/cache@v5
+        with:
+          path: Tools/.build
+          key: openapi-generator-${{ runner.os }}-${{ hashFiles('Tools/Package.resolved') }}
+
+      - name: The generated API client matches OpenAPI/openapi.json
+        run: make api-client-check
+
       # xcbeautify is preinstalled on the macos-15 runner image — no `brew install`
       # needed. Verify against the runner-images manifest if you change images.
+      # The simulator is the newest iPhone the selected Xcode has, so a new
+      # Xcode on the image never leaves the run without one.
       - name: Test
         run: |
           set -o pipefail
+          SIMULATOR=$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          runtimes = json.load(sys.stdin)["devices"]
+          for runtime in sorted(runtimes, reverse=True):
+              if "iOS" in runtime:
+                  for device in runtimes[runtime]:
+                      if device["name"].startswith("iPhone"):
+                          print(device["udid"]); sys.exit()
+          ')
           xcodebuild test \
             -project "$PROJECT" \
             -scheme "$SCHEME" \
-            -destination "platform=iOS Simulator,name=iPhone 16" \
+            -destination "platform=iOS Simulator,id=$SIMULATOR" \
             -clonedSourcePackagesDirPath SourcePackages \
             -resultBundlePath TestResults.xcresult \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee xcodebuild.log | xcbeautify --renderer github-actions

@@ -42,7 +42,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/laravel-mobile-kit/swift-sdk.git",
       "state" : {
-        "revision" : "c7115cc16b0ceb9707ab7b5651977450a704ae64"
+        "revision" : "1045cf47ed93898732520f465e88c60d246253d2",
+        "version" : "0.4.0"
       }
     }
   ],

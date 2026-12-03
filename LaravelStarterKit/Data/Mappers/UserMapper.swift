@@ -1,11 +1,11 @@
 enum UserMapper {
-	static func map(_ dto: UserResponseDTO) -> User {
+	static func map(_ resource: Components.Schemas.UserResource) -> User {
 		User(
-			id: dto.id,
-			name: dto.name,
-			email: dto.email,
-			emailVerifiedAt: dto.emailVerifiedAt,
-			createdAt: dto.createdAt
+			id: resource.id,
+			name: resource.name,
+			email: resource.email,
+			emailVerifiedAt: resource.emailVerifiedAt,
+			createdAt: resource.createdAt
 		)
 	}
 }

@@ -1,11 +1,9 @@
 import Foundation
-import LaravelMobileKit
 import Testing
 @testable import LaravelStarterKit
 
 /// The responses below are `laravel-api-kit`'s, copied from a running instance.
-/// They pin down that the generated client reads them, and that the one place
-/// Laravel Mobile Kit decodes a user itself agrees with it.
+/// They pin down that the generated client reads them.
 struct APIContractTests {
 	private let login = """
 		{"success":true,"message":"Login successful","data":{"user":{"id":1,"name":"Demo User",\
@@ -24,7 +22,7 @@ struct APIContractTests {
 
 		let credentials = Components.Schemas.LoginRequest(email: "demo@example.com", password: "secret")
 		let issued = try await endpoints.login(body: .json(credentials)).ok.body.json.data
-		let user = UserMapper.map(UserResponseDTO(issued.user))
+		let user = UserMapper.map(issued.user)
 
 		#expect(issued.token == "1|M5ZmKvHZ0Edn1B6V7yHfCMootkqiTYT0p6Zg7Zt30727b930")
 		#expect(user.id == 1)
@@ -50,16 +48,15 @@ struct APIContractTests {
 		#expect(tooManyRequests.headers.retryAfter == 58)
 	}
 
-	/// At launch the kit decodes `/me` itself, into `UserResponseDTO`. Both
-	/// readings of the same user have to agree.
+	/// The session's user at launch: `GET /me`, read by the generated client
+	/// with Laravel's microsecond timestamps.
 	@Test
-	func restoredUserMatchesTheGeneratedOne() async throws {
+	func currentUserDecodes() async throws {
 		let wrapped = #"{"success":true,"message":"User retrieved successfully","data":\#(user)}"#
 
-		let generated = try await StubTransport(status: 200, body: wrapped).endpoints.me().ok.body.json.data
-		let restored = try LaravelJSONDecoder.makeDefault().decode(UserResponseDTO.self, from: Data(user.utf8))
+		let resource = try await StubTransport(status: 200, body: wrapped).endpoints.me().ok.body.json.data
 
-		#expect(UserMapper.map(restored) == UserMapper.map(UserResponseDTO(generated)))
-		#expect(UserMapper.map(restored).isEmailVerified)
+		#expect(UserMapper.map(resource).id == 7)
+		#expect(UserMapper.map(resource).isEmailVerified)
 	}
 }
