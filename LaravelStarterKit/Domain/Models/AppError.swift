@@ -1,6 +1,6 @@
 /// The failures the UI knows how to explain. Repositories map whatever the
 /// network layer throws into one of these.
-enum AppError: Error, Equatable, Sendable {
+enum AppError: Error, Equatable {
 	case invalidCredentials
 	/// The API rejected the input. `fields` holds the first message per field,
 	/// keyed by the name the API validated (`email`, `password`, …).

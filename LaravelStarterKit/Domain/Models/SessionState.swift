@@ -1,5 +1,5 @@
 /// What the app knows about who is signed in.
-enum SessionState: Equatable, Sendable {
+enum SessionState: Equatable {
 	/// Not known yet: a stored session is being restored.
 	case loading
 	case signedOut
